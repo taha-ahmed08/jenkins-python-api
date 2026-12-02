@@ -49,17 +49,16 @@ pipeline {
             }
         }
 
-        stage('Verify Deployment') {
-            steps {
-                retry(5) {
-                    sleep 2
-                    sh '''
-                        docker exec $CONTAINER_NAME python -c "import urllib.request, json; response = urllib.request.urlopen('http://localhost:5000', timeout=5); assert response.status == 200; assert json.load(response) == {'status': 'success'}; print('Deployment successful')"
-                    '''
-                }
-            }
+stage('Verify Deployment') {
+    steps {
+        retry(5) {
+            sleep 2
+            sh '''
+                docker exec $CONTAINER_NAME python -c "import urllib.request, json; response = urllib.request.urlopen('http://localhost:5001', timeout=5); assert response.status == 200; assert json.load(response) == {'status': 'success'}; print('Deployment successful')"
+            '''
         }
     }
+}
 
     post {
         success {
