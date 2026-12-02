@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -13,6 +14,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'python-api'
         CONTAINER_NAME = 'python-api'
+        TEST_CONTAINER = "python-api-test-${BUILD_NUMBER}"
     }
 
     stages {
@@ -31,7 +33,30 @@ pipeline {
 
         stage('Run Tests') {
             steps {
-                sh 'docker run --rm $IMAGE_NAME:$BUILD_NUMBER python -m pytest -v'
+                sh '''
+                    rm -f test-results.xml
+
+                    docker create \
+                    --name $TEST_CONTAINER \
+                    $IMAGE_NAME:$BUILD_NUMBER \
+                    python -m pytest -v --junitxml=/app/test-results.xml
+
+                    docker start -a $TEST_CONTAINER
+                '''
+            }
+
+            post {
+                always {
+                    sh '''
+                        docker cp $TEST_CONTAINER:/app/test-results.xml ./test-results.xml
+                    '''
+
+                    junit 'test-results.xml'
+                }
+
+                cleanup {
+                    sh 'docker rm -f $TEST_CONTAINER || true'
+                }
             }
         }
 
